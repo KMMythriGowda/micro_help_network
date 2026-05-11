@@ -76,8 +76,3 @@ npm install
 cdk bootstrap
 cdk deploy
 ```
-Press Ctrl + S → then push to GitHub:
-cd C:\Users\HP777\OneDrive\Desktop\micro-help-network
-git add README.md
-git commit -m "Update README with live URLs and correct tech stack"
-git push
