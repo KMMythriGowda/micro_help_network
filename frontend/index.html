@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Micro-Help Network</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#0a0a0f;color:#f0efe8;min-height:100vh}
+.header{background:#111118;border-bottom:1px solid #ffffff0f;padding:0 2rem;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.logo{font-size:1.2rem;font-weight:700;color:#e8c547}
+.main{max-width:1100px;margin:0 auto;padding:2rem}
+.grid{display:grid;grid-template-columns:1fr 320px;gap:1.5rem}
+.panel{background:#111118;border:1px solid #ffffff0f;border-radius:12px;overflow:hidden}
+.panel-header{padding:1rem 1.25rem;border-bottom:1px solid #ffffff0f;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#8a8a9a}
+.panel-body{padding:1.25rem}
+.form-group{margin-bottom:1rem}
+label{display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:#8a8a9a;margin-bottom:6px}
+input,textarea,select{width:100%;background:#18181f;border:1px solid #ffffff18;border-radius:8px;padding:10px 12px;color:#f0efe8;font-size:14px;outline:none;font-family:inherit}
+input:focus,textarea:focus,select:focus{border-color:#e8c547}
+textarea{min-height:80px;resize:vertical}
+select option{background:#18181f}
+.btn{width:100%;padding:10px;border-radius:8px;border:none;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-primary{background:#e8c547;color:#0a0a0f}
+.btn-primary:hover{background:#f0d878}
+.card{background:#111118;border:1px solid #ffffff0f;border-radius:12px;padding:1rem 1.25rem;margin-bottom:.75rem;animation:fadeIn .3s ease;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+.card.pending::before{background:#fb923c}
+.card.accepted::before{background:#4ade80}
+.card.closed::before{background:#8a8a9a}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.card-title{font-weight:600;margin-bottom:4px}
+.card-desc{font-size:13px;color:#8a8a9a;margin-bottom:.75rem}
+.card-meta{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;text-transform:uppercase}
+.badge-pending{background:#fb923c20;color:#fb923c}
+.badge-accepted{background:#4ade8020;color:#4ade80}
+.badge-closed{background:#ffffff10;color:#8a8a9a}
+.badge-urgent{background:#f8717120;color:#f87171}
+.badge-today{background:#fb923c20;color:#fb923c}
+.badge-flexible{background:#60a5fa20;color:#60a5fa}
+.card-actions{display:flex;gap:6px;margin-top:.75rem}
+.btn-sm{padding:6px 12px;font-size:12px;font-weight:600;border-radius:6px;border:none;cursor:pointer;transition:all .2s}
+.btn-accept{background:#4ade8020;color:#4ade80}
+.btn-close{background:#f8717120;color:#f87171}
+.btn-delete{background:#ffffff0a;color:#8a8a9a}
+.volunteer-info{margin-top:.5rem;padding:6px 10px;background:#4ade8015;border:1px solid #4ade8030;border-radius:6px;font-size:12px;color:#4ade80}
+.stats{display:flex;gap:2rem;margin:1.5rem 0;justify-content:center}
+.stat{text-align:center}
+.stat-num{font-size:2rem;font-weight:700;color:#e8c547}
+.stat-label{font-size:12px;color:#8a8a9a;text-transform:uppercase;letter-spacing:.08em}
+.empty{text-align:center;padding:3rem;color:#8a8a9a}
+.modal-overlay{position:fixed;inset:0;background:#00000080;backdrop-filter:blur(4px);z-index:500;display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal{background:#111118;border:1px solid #ffffff18;border-radius:12px;padding:1.75rem;width:100%;max-width:380px}
+.modal h3{font-size:1.2rem;margin-bottom:.5rem}
+.modal p{font-size:13px;color:#8a8a9a;margin-bottom:1.25rem}
+.modal-actions{display:flex;gap:8px;margin-top:1rem}
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:#111118;border:1px solid #ffffff18;border-radius:8px;padding:12px 16px;font-size:13px;color:#4ade80;animation:fadeIn .25s ease;z-index:9999}
+.filters{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap}
+.chip{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid #ffffff18;background:transparent;color:#8a8a9a;transition:all .18s}
+.chip.active{border-color:#e8c547;color:#e8c547;background:#e8c54710}
+.loading{text-align:center;padding:2rem;color:#8a8a9a}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const API_URL = "https://micro-help-network.onrender.com";
+
+const CATEGORIES = ["All","Medicine","Groceries","Tech Help","Transport","Documents","Other"];
+const CAT_ICONS = {Medicine:"💊",Groceries:"🛒","Tech Help":"💻",Transport:"🚗",Documents:"📄",Other:"🤝"};
+
+function timeAgo(ts) {
+  if(!ts) return "just now";
+  const s = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
+  if(s<60) return "just now";
+  if(s<3600) return `${Math.floor(s/60)}m ago`;
+  if(s<86400) return `${Math.floor(s/3600)}h ago`;
+  return `${Math.floor(s/86400)}d ago`;
+}
+
+function Toast({msg}) {
+  return <div className="toast">{msg}</div>;
+}
+
+function VolunteerModal({request, onAccept, onClose}) {
+  const [name, setName] = useState("");
+  const [loading, setLoading] = useState(false);
+  const submit = async () => {
+    if(!name.trim()) return;
+    setLoading(true);
+    await onAccept(request.id, name.trim());
+    setLoading(false);
+    onClose();
+  };
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <h3>Offer to help</h3>
+        <p>Responding to: <strong style={{color:"#f0efe8"}}>{request.title}</strong></p>
+        <div className="form-group">
+          <label>Your name</label>
+          <input autoFocus value={name} onChange={e=>setName(e.target.value)} placeholder="Enter your name" onKeyDown={e=>e.key==="Enter"&&submit()}/>
+        </div>
+        <div className="modal-actions">
+          <button className="btn btn-primary" onClick={submit} disabled={!name.trim()||loading} style={{flex:1}}>{loading?"Connecting…":"✓ Confirm"}</button>
+          <button className="btn" onClick={onClose} style={{flex:.5,background:"#ffffff0a",color:"#8a8a9a"}}>Cancel</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RequestCard({req, onAccept, onClose, onDelete}) {
+  const statusClass = {pending:"badge-pending",accepted:"badge-accepted",closed:"badge-closed"};
+  const urgencyClass = {urgent:"badge-urgent",today:"badge-today",flexible:"badge-flexible"};
+  const statusLabel = {pending:"● Pending",accepted:"✓ On the way",closed:"✕ Closed"};
+  return (
+    <div className={`card ${req.status}`}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:4}}>
+        <div className="card-title">{CAT_ICONS[req.category]||"🤝"} {req.title}</div>
+        <div style={{display:"flex",gap:4,flexShrink:0}}>
+          <span className={`badge ${urgencyClass[req.urgency]}`}>{req.urgency}</span>
+          <span className={`badge ${statusClass[req.status]}`}>{statusLabel[req.status]}</span>
+        </div>
+      </div>
+      <div className="card-desc">{req.description}</div>
+      <div className="card-meta">
+        <span className="badge" style={{background:"#ffffff0a",color:"#8a8a9a"}}>{req.category}</span>
+        <span style={{fontSize:12,color:"#8a8a9a"}}>📍 {req.location}</span>
+        <span style={{fontSize:12,color:"#8a8a9a"}}>🕐 {timeAgo(req.created_at)}</span>
+      </div>
+      {req.status==="accepted"&&req.volunteer&&(
+        <div className="volunteer-info">✓ Being helped by <strong>{req.volunteer.name}</strong></div>
+      )}
+      <div className="card-actions">
+        {req.status==="pending"&&<button className="btn-sm btn-accept" onClick={()=>onAccept(req)}>🙋 Accept</button>}
+        {req.status==="accepted"&&<button className="btn-sm btn-close" onClick={()=>onClose(req.id)}>Mark resolved</button>}
+        <button className="btn-sm btn-delete" onClick={()=>onDelete(req.id)} style={{marginLeft:"auto"}}>Delete</button>
+      </div>
+    </div>
+  );
+}
+
+function CreateForm({onCreate}) {
+  const [form, setForm] = useState({title:"",description:"",location:"",category:"Medicine",urgency:"today"});
+  const [loading, setLoading] = useState(false);
+  const set = (k,v) => setForm(f=>({...f,[k]:v}));
+  const submit = async () => {
+    if(!form.title||!form.description||!form.location) return;
+    setLoading(true);
+    await onCreate(form);
+    setForm({title:"",description:"",location:"",category:"Medicine",urgency:"today"});
+    setLoading(false);
+  };
+  return (
+    <div className="panel">
+      <div className="panel-header">Post a request</div>
+      <div className="panel-body">
+        <div className="form-group"><label>Title</label><input value={form.title} onChange={e=>set("title",e.target.value)} placeholder="What do you need?"/></div>
+        <div className="form-group"><label>Description</label><textarea value={form.description} onChange={e=>set("description",e.target.value)} placeholder="Describe what you need..."/></div>
+        <div className="form-group"><label>Category</label>
+          <select value={form.category} onChange={e=>set("category",e.target.value)}>
+            {CATEGORIES.filter(c=>c!=="All").map(c=><option key={c}>{c}</option>)}
+          </select>
+        </div>
+        <div className="form-group"><label>Urgency</label>
+          <select value={form.urgency} onChange={e=>set("urgency",e.target.value)}>
+            <option value="urgent">🔴 Urgent</option>
+            <option value="today">🟡 Today</option>
+            <option value="flexible">🟢 Flexible</option>
+          </select>
+        </div>
+        <div className="form-group"><label>Location</label><input value={form.location} onChange={e=>set("location",e.target.value)} placeholder="Your area"/></div>
+        <button className="btn btn-primary" onClick={submit} disabled={loading}>{loading?"Posting…":"↗ Submit Request"}</button>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [catFilter, setCatFilter] = useState("All");
+  const [volunteer, setVolunteer] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(()=>setToast(null), 3000);
+  };
+
+  const loadRequests = async () => {
+    try {
+      const res = await fetch(`${API_URL}/requests`);
+      const data = await res.json();
+      setRequests(Array.isArray(data) ? data : []);
+    } catch(e) {
+      console.error("Failed to load:", e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(()=>{ loadRequests(); }, []);
+
+  const handleCreate = async (form) => {
+    try {
+      const res = await fetch(`${API_URL}/requests`, {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(form)
+      });
+      const data = await res.json();
+      setRequests(r=>[data,...r]);
+      showToast("✓ Request posted!");
+    } catch(e) { showToast("Failed to post request"); }
+  };
+
+  const handleAccept = async (id, name) => {
+    try {
+      const res = await fetch(`${API_URL}/requests/${id}`, {
+        method:"PUT",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action:"accept",volunteerName:name})
+      });
+      const data = await res.json();
+      setRequests(r=>r.map(x=>x.id===id?data:x));
+      showToast(`✓ ${name} is helping!`);
+    } catch(e) { showToast("Failed to accept request"); }
+  };
+
+  const handleClose = async (id) => {
+    try {
+      const res = await fetch(`${API_URL}/requests/${id}`, {
+        method:"PUT",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action:"close"})
+      });
+      const data = await res.json();
+      setRequests(r=>r.map(x=>x.id===id?data:x));
+      showToast("✓ Marked as resolved!");
+    } catch(e) { showToast("Failed to close request"); }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await fetch(`${API_URL}/requests/${id}`, {method:"DELETE"});
+      setRequests(r=>r.filter(x=>x.id!==id));
+      showToast("Request deleted.");
+    } catch(e) { showToast("Failed to delete request"); }
+  };
+
+  const filtered = requests.filter(r=>catFilter==="All"||r.category===catFilter);
+  const pending = requests.filter(r=>r.status==="pending").length;
+  const resolved = requests.filter(r=>r.status==="closed").length;
+
+  return (
+    <div>
+      <div className="header">
+        <div className="logo">🟢 Micro-Help Network</div>
+        <div style={{fontSize:13,color:"#8a8a9a"}}>{pending} awaiting help</div>
+      </div>
+      <div className="main">
+        <div className="stats">
+          <div className="stat"><div className="stat-num">{requests.length}</div><div className="stat-label">Total</div></div>
+          <div className="stat"><div className="stat-num" style={{color:"#fb923c"}}>{pending}</div><div className="stat-label">Pending</div></div>
+          <div className="stat"><div className="stat-num" style={{color:"#4ade80"}}>{resolved}</div><div className="stat-label">Resolved</div></div>
+        </div>
+        <div className="grid">
+          <div>
+            <div className="filters">
+              {CATEGORIES.map(c=>(
+                <button key={c} className={`chip ${catFilter===c?"active":""}`} onClick={()=>setCatFilter(c)}>
+                  {CAT_ICONS[c]||""} {c}
+                </button>
+              ))}
+            </div>
+            {loading
+              ? <div className="loading">Loading...</div>
+              : filtered.length===0
+                ? <div className="empty">No requests yet. Be the first to post!</div>
+                : filtered.map(r=>(
+                    <RequestCard key={r.id} req={r}
+                      onAccept={req=>setVolunteer(req)}
+                      onClose={handleClose}
+                      onDelete={handleDelete}
+                    />
+                  ))
+            }
+          </div>
+          <div>
+            <CreateForm onCreate={handleCreate}/>
+          </div>
+        </div>
+      </div>
+      {volunteer&&<VolunteerModal request={volunteer} onAccept={handleAccept} onClose={()=>setVolunteer(null)}/>}
+      {toast&&<Toast msg={toast}/>}
+    </div>
+  );
+}
+
+ReactDOM.render(<App/>, document.getElementById("root"));
+</script>
+</body>
+</html>
